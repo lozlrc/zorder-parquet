@@ -1,0 +1,16 @@
+# generated data and layouts
+data/
+*.parquet
+
+# bench outputs except the committed results
+bench/*.txt
+!bench/results.txt
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/

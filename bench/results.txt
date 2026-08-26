@@ -1,0 +1,40 @@
+# zorder-parquet benchmark
+
+run: 2026-08-27T01:27:37
+machine: Apple M2 Pro, 16 GB RAM, macOS 26.0.1 (arm64)
+versions: python 3.12.12, pyarrow 25.0.1, duckdb 1.5.5, numpy 2.5.2
+dataset: 10,000,000 rows synthetic trades, row_group_size 64,000, 157 row groups per layout
+cluster columns: trade_date, asset_class, venue, symbol (16 bits each)
+query values: symbol 'S2407' (rank 2500 of 5000 by row count, 290 rows), venue 'XCIS', asset_class 'option', trade_date 2025-06-25, symbol_date 2025-03-20 (busiest date for that symbol)
+
+## Layouts
+
+| layout | order | file size | build time |
+|---|---:|---:|---:|
+| shuffle | seeded random permutation | 247.4 MB | 2.5 s |
+| lexsort | sorted by (trade_date, asset_class, venue, symbol) | 225.9 MB | 11.8 s |
+| zorder | Morton key over the same 4 columns, 16 bits each | 227.7 MB | 5.7 s |
+
+## Row groups skipped via min/max statistics (higher is better)
+
+| query | shuffle | lexsort | zorder |
+|---|---:|---:|---:|
+| symbol = 'S2407' | 0.0% | 0.0% | 89.8% |
+| venue = 'XCIS' | 0.0% | 0.0% | 75.2% |
+| asset_class = 'option' | 0.0% | 0.0% | 73.9% |
+| trade_date = 2025-06-25 | 0.0% | 98.7% | 67.5% |
+| trade_date = 2025-06-25 AND venue = 'XCIS' | 0.0% | 98.7% | 87.3% |
+| symbol = 'S2407' AND trade_date = 2025-03-20 | 0.0% | 98.7% | 93.0% |
+
+## DuckDB latency, ms (SELECT count(*), sum(price), median of 5 warm runs, lower is better)
+
+| query | shuffle | lexsort | zorder |
+|---|---:|---:|---:|
+| symbol = 'S2407' | 13.9 | 13.2 | 3.0 |
+| venue = 'XCIS' | 14.8 | 10.8 | 4.1 |
+| asset_class = 'option' | 15.5 | 9.8 | 4.8 |
+| trade_date = 2025-06-25 | 13.1 | 2.3 | 4.8 |
+| trade_date = 2025-06-25 AND venue = 'XCIS' | 15.2 | 2.3 | 3.2 |
+| symbol = 'S2407' AND trade_date = 2025-03-20 | 12.7 | 2.4 | 2.8 |
+
+Pruning percent is the primary metric. DuckDB wall times on a laptop are noisy and include fixed per-query overhead.

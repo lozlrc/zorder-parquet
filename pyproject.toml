@@ -1,0 +1,31 @@
+[project]
+name = "zorder-parquet"
+version = "0.1.0"
+description = "Z-order (Morton) clustering for Parquet files, with a row group pruning analyzer and benchmarks"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Rain Chai" }]
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.5.5",
+    "numpy>=2.5.2",
+    "pyarrow>=25.0.1",
+]
+
+[project.scripts]
+zorder = "zorder.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/zorder"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
