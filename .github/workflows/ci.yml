@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (python ${{ matrix.python }}, x86-64 linux)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync environment
+        run: uv sync --all-extras --python ${{ matrix.python }}
+
+      - name: Run tests
+        run: uv run --python ${{ matrix.python }} pytest -q
+
+      # End-to-end smoke on a small file: rewrite through all three layouts and
+      # analyze a predicate, so the CLI is covered as well as the library. The
+      # committed benchmark uses 10M rows and is not rerun here.
+      - name: CLI smoke test
+        run: |
+          uv run --python ${{ matrix.python }} python - <<'PY'
+          import numpy as np, pyarrow as pa, pyarrow.parquet as pq
+          rng = np.random.default_rng(0)
+          n = 60_000
+          t = pa.table({
+              "trade_date": pa.array(rng.integers(0, 20, n)),
+              "venue": pa.array([f"V{i}" for i in rng.integers(0, 8, n)]),
+              "symbol": pa.array([f"S{i}" for i in rng.integers(0, 400, n)]),
+              "price": pa.array(rng.normal(100, 5, n)),
+          })
+          pq.write_table(t, "smoke.parquet", row_group_size=4_000)
+          PY
+          for mode in zorder lexsort shuffle; do
+            uv run --python ${{ matrix.python }} zorder rewrite \
+              --input smoke.parquet --output "out_$mode.parquet" \
+              --columns trade_date,venue,symbol --mode "$mode" --row-group-size 4000
+          done
+          uv run --python ${{ matrix.python }} zorder analyze \
+            --input out_zorder.parquet --where "venue = V3"
