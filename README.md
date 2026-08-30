@@ -1,5 +1,7 @@
 # zorder-parquet
 
+[![ci](https://github.com/lozlrc/zorder-parquet/actions/workflows/ci.yml/badge.svg)](https://github.com/lozlrc/zorder-parquet/actions/workflows/ci.yml)
+
 Z-order (Morton) clustering for Parquet files. Rewrites a dataset so rows are ordered by a bit-interleaved key over several filter columns, which makes row group min/max statistics prune well for predicates on any of those columns, not just the leading sort column. Ships a rewriter, a pruning analyzer that computes exactly which row groups a predicate can skip from footer statistics, and a benchmark against unsorted and lexicographically sorted layouts using DuckDB.
 
 Inspired by the query locality problem described in HRT's 2025 software engineering intern spotlight (https://www.hudsonrivertrading.com/hrtbeat/intern-spotlight-2025-software-engineering-summer-projects/); this is an independent implementation with no affiliation. It operates on Parquet files directly, there is no Iceberg integration.
